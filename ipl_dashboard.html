@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPL Analysis — Interactive Dashboard</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:#F1F5F9; color:#1e293b; }
+
+  .hero {
+    background: linear-gradient(135deg,#0F172A 0%,#1e3a5f 50%,#0D9488 100%);
+    padding: 48px 48px 40px; color: white;
+  }
+  .hero-tag {
+    display:inline-block; background:rgba(255,255,255,0.15);
+    border:1px solid rgba(255,255,255,0.25); border-radius:20px;
+    padding:4px 14px; font-size:12px; letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:16px;
+  }
+  .hero h1 { font-size:30px; font-weight:700; margin-bottom:8px; }
+  .hero p  { font-size:14px; opacity:0.85; max-width:680px; line-height:1.6; }
+
+  .kpi-strip {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    background:#fff; border-bottom:1px solid #e2e8f0;
+  }
+  .kpi { padding:22px 26px; border-right:1px solid #e2e8f0; }
+  .kpi:last-child { border-right:none; }
+  .kpi-val { font-size:24px; font-weight:700; color:#0F172A; }
+  .kpi-lab { font-size:12px; color:#64748b; margin-top:4px; }
+  .kpi-delta { font-size:12px; font-weight:600; color:#0D9488; margin-top:2px; }
+
+  .section { padding:36px 48px; }
+  .section-title {
+    font-size:13px; font-weight:700; color:#0D9488;
+    text-transform:uppercase; letter-spacing:1.2px; margin-bottom:6px;
+  }
+  .section h2 { font-size:20px; font-weight:700; color:#0F172A; margin-bottom:18px; }
+
+  .chart-card {
+    background:#fff; border-radius:12px; padding:20px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.08); margin-bottom:20px;
+  }
+  .chart-card h3 { font-size:14px; font-weight:600; color:#374151; margin-bottom:14px; }
+
+  .slider-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .slider-row label { font-size:13px; color:#64748b; white-space:nowrap; }
+  input[type=range] { flex:1; accent-color:#0D9488; }
+  .slider-out { font-size:13px; font-weight:600; color:#0F172A; min-width:70px; text-align:right; }
+
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+  .hyp-note { font-size:12px; color:#64748b; margin-top:10px; }
+
+  .findings-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .finding-card {
+    background:#fff; border-radius:12px; padding:22px 24px;
+    border-left:4px solid #0D9488; box-shadow:0 1px 3px rgba(0,0,0,0.06);
+  }
+  .finding-card.blue   { border-left-color:#2563EB; }
+  .finding-card.orange { border-left-color:#F97316; }
+  .finding-card.purple { border-left-color:#7C3AED; }
+  .finding-number { font-size:26px; font-weight:700; color:#0F172A; }
+  .finding-title  { font-size:13px; font-weight:600; color:#374151; margin:4px 0 6px; }
+  .finding-desc   { font-size:12.5px; color:#64748b; line-height:1.55; }
+
+  .tools { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+  .tool-badge {
+    background:#F0FDFA; color:#0F766E; border:1px solid #99F6E4;
+    border-radius:20px; padding:5px 14px; font-size:12px; font-weight:600;
+  }
+
+  .footer {
+    background:#0F172A; color:rgba(255,255,255,0.7);
+    text-align:center; padding:20px; font-size:12px;
+  }
+  .footer strong { color:white; }
+
+  @media (max-width: 720px) {
+    .grid-2, .findings-grid { grid-template-columns: 1fr; }
+    .hero, .section { padding-left:24px; padding-right:24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-tag">Sports Analytics · Statistical Analysis</div>
+  <h1>IPL Player & Match Analysis Dashboard</h1>
+  <p>15 seasons · 891 matches · 213,840 ball-by-ball records. Drag the season slider to filter
+     trends, and explore the hypothesis test results and win-probability model.</p>
+</div>
+
+<div class="kpi-strip">
+  <div class="kpi"><div class="kpi-val">891</div><div class="kpi-lab">Matches Analysed</div><div class="kpi-delta">2008–2022</div></div>
+  <div class="kpi"><div class="kpi-val">213,840</div><div class="kpi-lab">Ball-by-ball Records</div></div>
+  <div class="kpi"><div class="kpi-val">p = 0.94</div><div class="kpi-lab">Toss Advantage</div><div class="kpi-delta">Not significant</div></div>
+  <div class="kpi"><div class="kpi-val">55.9%</div><div class="kpi-lab">Model Accuracy</div><div class="kpi-delta">+11.1% over baseline</div></div>
+</div>
+
+<div class="section">
+  <div class="section-title">Explore</div>
+  <h2>Season Trends & Team Performance</h2>
+
+  <div class="chart-card">
+    <h3>Run Rate Trend</h3>
+    <div class="slider-row">
+      <label>Season range</label>
+      <input type="range" min="2008" max="2022" value="2008" step="1" id="seasonStart">
+      <span class="slider-out" id="seasonOut">2008 →</span>
+    </div>
+    <div style="position:relative; height:280px;">
+      <canvas id="runRateChart" role="img" aria-label="Line chart of average run rate per over across IPL seasons"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Team Win Percentage (All Seasons)</h3>
+    <div style="position:relative; height:280px;">
+      <canvas id="teamChart" role="img" aria-label="Horizontal bar chart of team win percentage across all 15 seasons"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <h3>Toss Winner: Match Outcome</h3>
+      <div style="position:relative; height:220px;">
+        <canvas id="tossChart" role="img" aria-label="Bar chart showing toss winner win-loss split versus expected 50-50"></canvas>
+      </div>
+      <p class="hyp-note">Chi-square p = 0.94 — not statistically significant</p>
+    </div>
+    <div class="chart-card">
+      <h3>Model Feature Importance</h3>
+      <div style="position:relative; height:220px;">
+        <canvas id="featChart" role="img" aria-label="Horizontal bar chart of random forest feature importances"></canvas>
+      </div>
+      <p class="hyp-note">Random Forest — powerplay features dominate</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="background:#fff; padding-top:32px; padding-bottom:32px;">
+  <div class="section-title">Results</div>
+  <h2>Key Findings</h2>
+  <div class="findings-grid">
+    <div class="finding-card">
+      <div class="finding-number">p = 0.94</div>
+      <div class="finding-title">Toss Has No Statistical Impact</div>
+      <div class="finding-desc">Despite popular belief, winning the toss gives no statistically
+        significant match advantage. Toss winners win only 50.3% of matches — indistinguishable from chance.</div>
+    </div>
+    <div class="finding-card blue">
+      <div class="finding-number">55.9%</div>
+      <div class="finding-title">Random Forest Model Accuracy</div>
+      <div class="finding-desc">Win-probability model using 8 engineered features achieved 55.9% accuracy,
+        an 11.1% improvement over the majority-class baseline — powerplay features rank top predictors.</div>
+    </div>
+    <div class="finding-card orange">
+      <div class="finding-number">~8.9</div>
+      <div class="finding-title">Run Rate Stable Across 15 Seasons</div>
+      <div class="finding-desc">IPL average run rate has remained remarkably stable at ~8.9 runs/over
+        from 2008 to 2022, despite changes in teams, venues, and player quality.</div>
+    </div>
+    <div class="finding-card purple">
+      <div class="finding-number">54.2%</div>
+      <div class="finding-title">Punjab Kings — Highest Win Rate</div>
+      <div class="finding-desc">Punjab Kings recorded the highest win rate across 15 seasons at 54.2%,
+        followed by Sunrisers Hyderabad (51.5%) and Rajasthan Royals (51.1%).</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Stack</div>
+  <h2>Tools & Technologies</h2>
+  <div class="tools">
+    <span class="tool-badge">Python</span>
+    <span class="tool-badge">Pandas</span>
+    <span class="tool-badge">NumPy</span>
+    <span class="tool-badge">SciPy</span>
+    <span class="tool-badge">Scikit-learn</span>
+    <span class="tool-badge">Chi-Square Test</span>
+    <span class="tool-badge">Random Forest</span>
+    <span class="tool-badge">Chart.js</span>
+    <span class="tool-badge">Hypothesis Testing</span>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>Abaan Abdullah</strong> &nbsp;·&nbsp; Data Analyst &nbsp;·&nbsp;
+  abaanabdullah678@gmail.com &nbsp;·&nbsp; github.com/abaan1010
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const seasonData = [
+  {season:2008, run_rate:8.98}, {season:2009, run_rate:8.88}, {season:2010, run_rate:8.86},
+  {season:2011, run_rate:8.98}, {season:2012, run_rate:9.01}, {season:2013, run_rate:8.87},
+  {season:2014, run_rate:8.80}, {season:2015, run_rate:8.81}, {season:2016, run_rate:8.86},
+  {season:2017, run_rate:8.96}, {season:2018, run_rate:8.86}, {season:2019, run_rate:8.80},
+  {season:2020, run_rate:8.86}, {season:2021, run_rate:8.93}, {season:2022, run_rate:8.84}
+];
+const teamData = [
+  {team:'Punjab Kings', win_pct:54.25},
+  {team:'Sunrisers Hyderabad', win_pct:51.46},
+  {team:'Rajasthan Royals', win_pct:51.07},
+  {team:'Royal Challengers Bangalore', win_pct:50.89},
+  {team:'Mumbai Indians', win_pct:49.57},
+  {team:'Kolkata Knight Riders', win_pct:49.31},
+  {team:'Delhi Capitals', win_pct:47.60},
+  {team:'Chennai Super Kings', win_pct:46.29}
+];
+
+let runRateChart;
+function buildRunRateChart(startSeason) {
+  const filtered = seasonData.filter(d => d.season >= startSeason);
+  if (runRateChart) runRateChart.destroy();
+  runRateChart = new Chart(document.getElementById('runRateChart'), {
+    type: 'line',
+    data: {
+      labels: filtered.map(d => d.season),
+      datasets: [{
+        data: filtered.map(d => d.run_rate),
+        borderColor: '#2563EB',
+        backgroundColor: 'rgba(37,99,235,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: '#2563EB',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 8, max: 9.5, ticks: { color: '#64748b' }, grid: { color: '#e2e8f0' } },
+        x: { ticks: { color: '#64748b' }, grid: { display: false } }
+      }
+    }
+  });
+}
+document.getElementById('seasonStart').addEventListener('input', (e) => {
+  document.getElementById('seasonOut').textContent = e.target.value + ' →';
+  buildRunRateChart(parseInt(e.target.value));
+});
+buildRunRateChart(2008);
+
+const sortedTeams = [...teamData].sort((a,b) => a.win_pct - b.win_pct);
+new Chart(document.getElementById('teamChart'), {
+  type: 'bar',
+  data: {
+    labels: sortedTeams.map(d => d.team),
+    datasets: [{
+      data: sortedTeams.map(d => d.win_pct),
+      backgroundColor: sortedTeams.map(d => d.win_pct > 50 ? '#0D9488' : '#F97316'),
+      borderRadius: 4,
+      maxBarThickness: 26
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { min: 40, max: 60, ticks: { color: '#64748b', callback: v => v + '%' }, grid: { color: '#e2e8f0' } },
+      y: { ticks: { color: '#64748b', font: { size: 11 } }, grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('tossChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Won match', 'Lost match', 'Expected (50%)'],
+    datasets: [{
+      data: [449, 442, 445],
+      backgroundColor: ['#0D9488', '#F97316', '#94a3b8'],
+      borderRadius: 4,
+      maxBarThickness: 60
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { color: '#64748b' }, grid: { color: '#e2e8f0' } },
+      x: { ticks: { color: '#64748b' }, grid: { display: false } }
+    }
+  }
+});
+
+const featData = [
+  {name:'PP pressure index', val:0.285},
+  {name:'PP run rate', val:0.264},
+  {name:'City', val:0.143},
+  {name:'Venue', val:0.138},
+  {name:'Toss winner', val:0.133},
+  {name:'Toss decision', val:0.037}
+];
+new Chart(document.getElementById('featChart'), {
+  type: 'bar',
+  data: {
+    labels: featData.map(d => d.name),
+    datasets: [{
+      data: featData.map(d => d.val),
+      backgroundColor: '#2563EB',
+      borderRadius: 4,
+      maxBarThickness: 26
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#64748b' }, grid: { color: '#e2e8f0' } },
+      y: { ticks: { color: '#64748b', font: { size: 11 } }, grid: { display: false } }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
